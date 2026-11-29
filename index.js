@@ -4,6 +4,12 @@ const store = require("./lib/store");
 const sessions = require("./lib/sessions");
 const scheduler = require("./lib/scheduler");
 const web = require("./lib/web");
+const alerts = require("./lib/alerts");
+const jobs = require("./lib/jobs");
+const mpesa = require("./lib/mpesa");
+const access = require("./lib/access");
+const shop = require("./lib/shop");
+const vault = require("./lib/crypto");
 const { loadCommands } = require("./lib/handler");
 
 loadCommands();
@@ -17,11 +23,21 @@ async function main() {
     await neon.initTable(pool);
     await store.init(neon.createBackend(pool, config.authPrefix).settings);
     console.log("[STACY XMD] Storage: Neon Postgres");
+    if (vault.enabled()) {
+      const n = await neon.encryptExisting(pool);
+      console.log(`[STACY XMD] Encryption: ON${n ? ` (encrypted ${n} older record(s))` : ""}`);
+    } else {
+      console.log("[STACY XMD] Encryption: OFF (set ENCRYPTION_KEY to encrypt saved logins)");
+    }
   } else {
     console.log("[STACY XMD] Storage: local files");
   }
   sessions.configure(pool);
   scheduler.start(sessions.sock);
+  alerts.init(sessions.sock);
+  mpesa.onResult("access", access.onPayment);
+  mpesa.onResult("order", shop.onPayment);
+  jobs.start({ getSock: sessions.sock, listLinked: sessions.listLinked, unlink: sessions.unlink, pool });
 
   // Bring back every number that was linked before
   const linked = await sessions.listLinked();
@@ -49,8 +65,14 @@ async function main() {
 }
 
 // A stray async error (for example a database hiccup) should be logged, not kill the bot
-process.on("unhandledRejection", (e) => console.error("[unhandledRejection]", e?.message || e));
-process.on("uncaughtException", (e) => console.error("[uncaughtException]", e?.message || e));
+process.on("unhandledRejection", (e) => {
+  console.error("[unhandledRejection]", e?.message || e);
+  alerts.alert("crash", `Unexpected error: ${String(e?.message || e).slice(0, 150)}`);
+});
+process.on("uncaughtException", (e) => {
+  console.error("[uncaughtException]", e?.message || e);
+  alerts.alert("crash", `Unexpected error: ${String(e?.message || e).slice(0, 150)}`);
+});
 
 // Save pending settings before the host stops the container
 process.on("SIGTERM", () => store.flush().finally(() => process.exit(0)));
