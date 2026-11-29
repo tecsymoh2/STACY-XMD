@@ -84,6 +84,21 @@
     </div>
 
     <div class="card">
+      <h2>Paid / granted access</h2>
+      <p class="muted" id="planInfo" style="margin-top:0"></p>
+      <div id="grants"></div>
+      <input id="grantNum" type="tel" inputmode="numeric" placeholder="2547XXXXXXXX" style="margin-top:10px">
+      <input id="grantDays" type="number" min="1" max="3650" value="30" style="margin-top:8px">
+      <button class="full" id="grantBtn">Grant access (days)</button>
+    </div>
+
+    <div class="card">
+      <h2>Audit trail</h2>
+      <button id="auditBtn" class="ghost">Refresh</button>
+      <pre id="audit">Not loaded.</pre>
+    </div>
+
+    <div class="card">
       <h2>Recent logs</h2>
       <div class="btns">
         <button id="logsBtn" class="ghost">Refresh</button>
@@ -123,7 +138,7 @@ async function refresh() {
   $("sCount").textContent = j.sessions.length;
   $("sMsgs").textContent = j.totals.messages;
   $("sCmds").textContent = j.totals.commands;
-  $("meta").textContent = "Storage: " + j.storage + " | Running for " + ago(j.started) +
+  $("meta").textContent = "Storage: " + j.storage + (j.encrypted ? " (encrypted)" : "") + " | Running for " + ago(j.started) +
     (j.top.length ? " | Top: " + j.top.slice(0, 4).map((t) => "." + t[0] + " (" + t[1] + ")").join(", ") : "");
 
   const list = $("list");
@@ -168,12 +183,38 @@ async function loadLogs() {
   catch (e) { $("logs").textContent = e.message; }
 }
 
+async function loadAccess() {
+  const j = await api("/api/admin/access", {});
+  $("planInfo").textContent = j.enabled ? "Paid access is ON: KES " + j.price + " for " + j.days + " days." : "Paid access is OFF (set PAID_ACCESS=on and M-Pesa). You can still grant access by hand.";
+  const box = $("grants");
+  box.textContent = "";
+  if (!j.items.length) box.append(el("div", { className: "muted", textContent: "No grants yet." }));
+  for (const g of j.items) {
+    const left = Math.ceil((g.until - Date.now()) / 864e5);
+    const rv = el("button", { className: "danger", textContent: "Revoke" });
+    rv.onclick = async () => { if (!confirm("Revoke access for " + g.number + "?")) return; await api("/api/admin/revoke", { number: g.number }); loadAccess(); };
+    box.append(el("div", { className: "row" },
+      el("div", {}, el("strong", { textContent: g.number }), el("div", { className: "muted", textContent: (left > 0 ? left + " day(s) left" : "expired") + " | " + g.source + (g.receipt ? " | " + g.receipt : "") })), rv));
+  }
+}
+async function loadAudit() {
+  try { const j = await api("/api/admin/audit", {}); $("audit").textContent = j.items.map((i) => new Date(i.t).toISOString().slice(0, 16).replace("T", " ") + "  " + i.actor + "  " + i.action + "  " + i.detail).join("\n") || "Nothing recorded yet."; }
+  catch (e) { $("audit").textContent = e.message; }
+}
+$("grantBtn").onclick = async () => {
+  try { await api("/api/admin/grant", { number: $("grantNum").value.replace(/\D/g, ""), days: parseInt($("grantDays").value, 10) }); $("grantNum").value = ""; await loadAccess(); }
+  catch (e) { alert(e.message); }
+};
+$("auditBtn").onclick = loadAudit;
+
 $("load").onclick = async () => {
   show("Loading...");
   try {
     await refresh();
     await loadCommands();
     await loadLogs();
+    await loadAccess();
+    await loadAudit();
     clearInterval(timer);
     timer = setInterval(() => refresh().catch(() => {}), 10000);
   } catch (e) { show(e.message, "err"); }
