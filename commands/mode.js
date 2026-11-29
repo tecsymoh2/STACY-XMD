@@ -3,7 +3,7 @@ const store = require("../lib/store");
 module.exports = {
   name: "mode",
   category: "owner",
-  desc: "mode public|self - self means only you can use the bot",
+  desc: "Public or self mode (self = only you)",
   ownerOnly: true,
   async run({ args, reply, sessionId }) {
     const v = (args[0] || "").toLowerCase();
