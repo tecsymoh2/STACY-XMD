@@ -19,16 +19,20 @@ Each linked number is its own owner: owner commands work from its own WhatsApp a
 ## Commands
 - General: menu, ping, alive, owner
 - AI: ai, vision, tts, voice, transcribe, chatbot
-- Media: sticker, toimg, viewonce
-- Tools: remind, schedule, reminders, unremind, poll, pollresult, seen, chat, location, contact, status, del, react, weather, calc
-- Fun: joke, fact, flip, dice
+- Media: sticker, toimg, take, textmaker, emojimix, viewonce
+- Games: tictactoe, hangman, trivia, truth, dare, 8ball, ship
+- Tools: remind, schedule, reminders, unremind, poll, pollresult, seen, chat, location, contact, status, del, react, translate, ss, github, weather, calc
+- Fun: joke, fact, quote, flip, dice
 - Profile: pp, about, onwa, profile, block, privacy
-- Group: tagall, hidetag, kick, add, promote, demote, groupinfo, link, revoke, mute, unmute, lock, unlock, antilink, antispam, badword, warn, warns, resetwarn, warnlimit, welcome, goodbye, setname, setdesc, setpp, requests, ephemeral, addmode, approvalmode, join, groupcheck, leave, creategroup, community
-- Channels: channel (info, follow, unfollow, create, post, react)
-- Business: catalog, collections, bizinfo (new catalog orders are forwarded to your own chat)
-- Auto: away, autostatus, autoread, typing, presence, anticall, antidelete
+- Group: tagall, hidetag, staff, topmembers, kick, kickall, add, promote, demote, groupinfo, link, revoke, mute (timed), unmute, silence, unsilence, lock, unlock, antilink, antispam, badword, warn, warns, resetwarn, warnlimit, welcome, goodbye, rules, setname, setdesc, setpp, requests, ephemeral, addmode, approvalmode, join, groupcheck, leave, creategroup, community
+- Channels: channel
+- Business: catalog, collections, bizinfo (catalog orders are forwarded to your own chat)
+- Auto: away, autostatus, autoread, autobio, typing, presence, anticall, antidelete, pmpermit, approve, disapprove
 - Finance: pay, payments
-- Owner: mode, broadcast
+- Owner: mode, broadcast, ban, unban, banlist
+
+## Admin dashboard (`/admin`, needs `ADMIN_PASSWORD`)
+Linked numbers with online status and counts, restart and unlink, a notice to every linked number, switches to turn any command off for everyone except the main owner, a bot-wide number ban list, recent logs (database URLs are hidden), and a JSON export of settings.
 
 ## Notes
 - AI: every number except `OWNER_NUMBER` gets `AI_DAILY_LIMIT` requests per day (shared across ai, vision, voice, transcribe, chatbot).
@@ -37,6 +41,10 @@ Each linked number is its own owner: owner commands work from its own WhatsApp a
 - Anti-delete keeps received messages in memory for up to 2 hours and sends deleted ones only to the account's own chat.
 - M-Pesa: set the `MPESA_*` variables, `PUBLIC_URL` and `MPESA_CALLBACK_SECRET`. `.pay` works only from the `OWNER_NUMBER` account. Safaricom posts results to `/mpesa/callback/<secret>`.
 - Counts on the admin page reset when the bot restarts.
+- Text effects (`textmaker`) are drawn locally with sharp and need fonts, which the Dockerfile installs (`fonts-dejavu-core`).
+- `ss` uses the free thum.io screenshot service and `translate` uses an unofficial Google endpoint; both can change.
+- `pmpermit` warns and then blocks unknown numbers who message you first. Don't enable it on a number customers use.
+- `kickall` removes every non-admin member and works only for the main account owner after `kickall confirm`.
 - Baileys is unofficial; WhatsApp can ban numbers. Use spare numbers and avoid spam or bulk messaging.
 
 ## If pairing fails

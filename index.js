@@ -1,3 +1,4 @@
+require("./lib/logbuf"); // keep recent logs for the admin page
 const config = require("./config");
 const store = require("./lib/store");
 const sessions = require("./lib/sessions");
