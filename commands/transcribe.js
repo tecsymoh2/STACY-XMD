@@ -5,6 +5,7 @@ module.exports = {
   name: "transcribe",
   aliases: ["stt"],
   category: "ai",
+  cooldown: 5,
   desc: "Turn a voice note into text (reply to it)",
   async run({ sock, m, reply, config, sessionId }) {
     if (!config.groqKey) return reply("AI is not configured. Set GROQ_API_KEY.");

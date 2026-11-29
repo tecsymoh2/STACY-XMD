@@ -6,6 +6,7 @@ module.exports = {
   name: "vision",
   aliases: ["see", "describe"],
   category: "ai",
+  cooldown: 5,
   desc: "AI looks at an image (reply to it, or add as caption)",
   async run({ sock, m, text, reply, config, sessionId }) {
     if (!config.groqKey) return reply("AI is not configured. Set GROQ_API_KEY.");
