@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>STACY XMD - Admin</title>
+<style>
+  :root { --bg:#0e1116; --card:#171c24; --text:#e8ecf2; --muted:#8b95a5; --accent:#25d366; --err:#ff6b6b; --line:#262d38; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; display:flex; justify-content:center; padding:20px; }
+  main { width:100%; max-width:560px; }
+  h1 { font-size:1.5rem; margin:10px 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  input { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line); background:#0e1116; color:var(--text); font-size:1rem; }
+  button { padding:10px 14px; border:0; border-radius:9px; background:var(--accent); color:#04210f; font-weight:700; cursor:pointer; }
+  button.full { width:100%; margin-top:12px; padding:13px; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:500; }
+  button.danger { background:transparent; color:var(--err); border:1px solid var(--err); font-weight:500; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; text-align:center; }
+  .big { font-size:1.4rem; font-weight:700; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .row:first-of-type { border-top:0; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--muted); }
+  .dot.on { background:var(--accent); }
+  .btns { display:flex; gap:8px; }
+  #msg { min-height:1.4em; color:var(--muted); margin-top:8px; }
+  #msg.err { color:var(--err); } #msg.ok { color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>STACY XMD admin</h1>
+  <div class="card" id="login">
+    <input id="pw" type="password" placeholder="Admin password" autocomplete="off">
+    <button class="full" id="load">Open dashboard</button>
+    <div id="msg"></div>
+  </div>
+
+  <div id="dash" hidden>
+    <div class="card">
+      <div class="grid">
+        <div><div class="big" id="sCount">0</div><div class="muted">Numbers</div></div>
+        <div><div class="big" id="sMsgs">0</div><div class="muted">Messages</div></div>
+        <div><div class="big" id="sCmds">0</div><div class="muted">Commands</div></div>
+      </div>
+      <p class="muted" id="meta" style="margin:12px 0 0"></p>
+    </div>
+    <div class="card">
+      <strong>Linked numbers</strong>
+      <div id="list"></div>
+    </div>
+    <div class="card">
+      <strong>Top commands</strong>
+      <div class="muted" id="top" style="margin-top:6px"></div>
+    </div>
+    <p class="muted">Counts reset when the bot restarts.</p>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let timer = null;
+
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+function show(t, c) { $("msg").textContent = t; $("msg").className = c || ""; }
+function ago(ms) {
+  const s = Math.floor((Date.now() - ms) / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return (d ? d + "d " : "") + h + "h " + m + "m";
+}
+
+async function refresh() {
+  const j = await api("/api/admin/list", {});
+  $("login").hidden = true;
+  $("dash").hidden = false;
+  $("sCount").textContent = j.sessions.length;
+  $("sMsgs").textContent = j.totals.messages;
+  $("sCmds").textContent = j.totals.commands;
+  $("meta").textContent = "Storage: " + j.storage + " | Running for " + ago(j.started);
+  $("top").textContent = j.top.length ? j.top.map((t) => "." + t[0] + " (" + t[1] + ")").join("  ") : "No commands used yet.";
+
+  const list = $("list");
+  list.textContent = "";
+  if (!j.sessions.length) { const p = document.createElement("div"); p.className = "muted"; p.style.marginTop = "8px"; p.textContent = "No linked numbers yet."; list.appendChild(p); }
+  for (const s of j.sessions) {
+    const row = document.createElement("div"); row.className = "row";
+    const info = document.createElement("div");
+    const dot = document.createElement("span"); dot.className = "dot" + (s.online ? " on" : "");
+    const num = document.createElement("strong"); num.textContent = s.number;
+    const sub = document.createElement("div"); sub.className = "muted";
+    sub.textContent = (s.online ? "Online" : "Offline") + " | " + s.messages + " messages | " + s.commands + " commands";
+    info.append(dot, num, sub);
+    const btns = document.createElement("div"); btns.className = "btns";
+    const rs = document.createElement("button"); rs.className = "ghost"; rs.textContent = "Restart";
+    rs.onclick = async () => { try { await api("/api/admin/restart", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
+    const un = document.createElement("button"); un.className = "danger"; un.textContent = "Unlink";
+    un.onclick = async () => { if (!confirm("Unlink " + s.number + "? They will need to pair again.")) return; try { await api("/api/admin/unlink", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
+    btns.append(rs, un);
+    row.append(info, btns);
+    list.appendChild(row);
+  }
+}
+
+$("load").onclick = async () => {
+  show("Loading...");
+  try { await refresh(); clearInterval(timer); timer = setInterval(() => refresh().catch(() => {}), 10000); }
+  catch (e) { show(e.message, "err"); }
+};
+$("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("load").click(); });
+</script>
+</body>
+</html>
