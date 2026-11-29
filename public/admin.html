@@ -9,10 +9,11 @@
   :root { --bg:#0e1116; --card:#171c24; --text:#e8ecf2; --muted:#8b95a5; --accent:#25d366; --err:#ff6b6b; --line:#262d38; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; display:flex; justify-content:center; padding:20px; }
-  main { width:100%; max-width:560px; }
+  main { width:100%; max-width:600px; }
   h1 { font-size:1.5rem; margin:10px 0 14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
-  input { width:100%; padding:13px; border-radius:10px; border:1px solid var(--line); background:#0e1116; color:var(--text); font-size:1rem; }
+  input, textarea { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0e1116; color:var(--text); font-size:1rem; font-family:inherit; }
+  textarea { min-height:80px; resize:vertical; }
   button { padding:10px 14px; border:0; border-radius:9px; background:var(--accent); color:#04210f; font-weight:700; cursor:pointer; }
   button.full { width:100%; margin-top:12px; padding:13px; }
   button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:500; }
@@ -24,7 +25,11 @@
   .row:first-of-type { border-top:0; }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--muted); }
   .dot.on { background:var(--accent); }
-  .btns { display:flex; gap:8px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  h2 { font-size:1.05rem; margin:0 0 10px; }
+  details summary { cursor:pointer; font-weight:600; padding:6px 0; }
+  .cmd { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:.95rem; }
+  pre { background:#0a0d12; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:.75rem; line-height:1.4; max-height:320px; overflow:auto; white-space:pre-wrap; word-break:break-word; margin:10px 0 0; }
   #msg { min-height:1.4em; color:var(--muted); margin-top:8px; }
   #msg.err { color:var(--err); } #msg.ok { color:var(--accent); }
   [hidden] { display:none !important; }
@@ -48,15 +53,45 @@
       </div>
       <p class="muted" id="meta" style="margin:12px 0 0"></p>
     </div>
+
     <div class="card">
-      <strong>Linked numbers</strong>
+      <h2>Linked numbers</h2>
       <div id="list"></div>
     </div>
+
     <div class="card">
-      <strong>Top commands</strong>
-      <div class="muted" id="top" style="margin-top:6px"></div>
+      <h2>Send a notice</h2>
+      <p class="muted" style="margin-top:0">Delivered to every online linked number, in that account's own chat.</p>
+      <textarea id="noticeText" maxlength="500" placeholder="e.g. The bot will restart tonight at 10pm."></textarea>
+      <button class="full" id="noticeBtn">Send notice</button>
+      <div class="muted" id="noticeMsg"></div>
     </div>
-    <p class="muted">Counts reset when the bot restarts.</p>
+
+    <div class="card">
+      <h2>Commands</h2>
+      <p class="muted" style="margin-top:0">Switch a command off for everyone except the main owner.</p>
+      <div id="cmds"></div>
+    </div>
+
+    <div class="card">
+      <h2>Ban a number from the whole bot</h2>
+      <input id="banNum" type="tel" inputmode="numeric" placeholder="2547XXXXXXXX">
+      <div class="btns" style="margin-top:10px">
+        <button id="banBtn" class="danger">Ban</button>
+        <button id="unbanBtn" class="ghost">Unban</button>
+      </div>
+      <div class="muted" id="banList" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent logs</h2>
+      <div class="btns">
+        <button id="logsBtn" class="ghost">Refresh</button>
+        <button id="exportBtn" class="ghost">Export settings (JSON)</button>
+      </div>
+      <pre id="logs">No logs loaded.</pre>
+    </div>
+    <p class="muted">Counts reset when the bot restarts. Logs hide database URLs automatically.</p>
   </div>
 </main>
 <script>
@@ -74,6 +109,12 @@ function ago(ms) {
   const s = Math.floor((Date.now() - ms) / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return (d ? d + "d " : "") + h + "h " + m + "m";
 }
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  e.append(...kids);
+  return e;
+}
 
 async function refresh() {
   const j = await api("/api/admin/list", {});
@@ -82,37 +123,85 @@ async function refresh() {
   $("sCount").textContent = j.sessions.length;
   $("sMsgs").textContent = j.totals.messages;
   $("sCmds").textContent = j.totals.commands;
-  $("meta").textContent = "Storage: " + j.storage + " | Running for " + ago(j.started);
-  $("top").textContent = j.top.length ? j.top.map((t) => "." + t[0] + " (" + t[1] + ")").join("  ") : "No commands used yet.";
+  $("meta").textContent = "Storage: " + j.storage + " | Running for " + ago(j.started) +
+    (j.top.length ? " | Top: " + j.top.slice(0, 4).map((t) => "." + t[0] + " (" + t[1] + ")").join(", ") : "");
 
   const list = $("list");
   list.textContent = "";
-  if (!j.sessions.length) { const p = document.createElement("div"); p.className = "muted"; p.style.marginTop = "8px"; p.textContent = "No linked numbers yet."; list.appendChild(p); }
+  if (!j.sessions.length) list.append(el("div", { className: "muted", textContent: "No linked numbers yet." }));
   for (const s of j.sessions) {
-    const row = document.createElement("div"); row.className = "row";
-    const info = document.createElement("div");
-    const dot = document.createElement("span"); dot.className = "dot" + (s.online ? " on" : "");
-    const num = document.createElement("strong"); num.textContent = s.number;
-    const sub = document.createElement("div"); sub.className = "muted";
-    sub.textContent = (s.online ? "Online" : "Offline") + " | " + s.messages + " messages | " + s.commands + " commands";
-    info.append(dot, num, sub);
-    const btns = document.createElement("div"); btns.className = "btns";
-    const rs = document.createElement("button"); rs.className = "ghost"; rs.textContent = "Restart";
+    const info = el("div", {}, el("span", { className: "dot" + (s.online ? " on" : "") }), el("strong", { textContent: s.number }),
+      el("div", { className: "muted", textContent: (s.online ? "Online" : "Offline") + " | " + s.messages + " messages | " + s.commands + " commands" }));
+    const rs = el("button", { className: "ghost", textContent: "Restart" });
     rs.onclick = async () => { try { await api("/api/admin/restart", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
-    const un = document.createElement("button"); un.className = "danger"; un.textContent = "Unlink";
+    const un = el("button", { className: "danger", textContent: "Unlink" });
     un.onclick = async () => { if (!confirm("Unlink " + s.number + "? They will need to pair again.")) return; try { await api("/api/admin/unlink", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
-    btns.append(rs, un);
-    row.append(info, btns);
-    list.appendChild(row);
+    list.append(el("div", { className: "row" }, info, el("div", { className: "btns" }, rs, un)));
   }
+}
+
+async function loadCommands() {
+  const j = await api("/api/admin/commands", {});
+  const off = new Set(j.disabled);
+  const byCat = {};
+  for (const c of j.commands) (byCat[c.category] ||= []).push(c);
+  const box = $("cmds");
+  box.textContent = "";
+  for (const [cat, cmds] of Object.entries(byCat)) {
+    const d = el("details", {}, el("summary", { textContent: cat + " (" + cmds.length + ")" }));
+    for (const c of cmds) {
+      const cb = el("input", { type: "checkbox", checked: !off.has(c.name) });
+      cb.style.width = "auto";
+      cb.onchange = async () => {
+        try { await api("/api/admin/toggle", { command: c.name, disabled: !cb.checked }); }
+        catch (e) { cb.checked = !cb.checked; alert(e.message); }
+      };
+      d.append(el("div", { className: "cmd" }, el("span", { textContent: "." + c.name }), cb));
+    }
+    box.append(d);
+  }
+  $("banList").textContent = j.bans.length ? "Banned: " + j.bans.join(", ") : "No global bans.";
+}
+
+async function loadLogs() {
+  try { const j = await api("/api/admin/logs", {}); $("logs").textContent = j.lines.join("\n") || "No logs yet."; }
+  catch (e) { $("logs").textContent = e.message; }
 }
 
 $("load").onclick = async () => {
   show("Loading...");
-  try { await refresh(); clearInterval(timer); timer = setInterval(() => refresh().catch(() => {}), 10000); }
-  catch (e) { show(e.message, "err"); }
+  try {
+    await refresh();
+    await loadCommands();
+    await loadLogs();
+    clearInterval(timer);
+    timer = setInterval(() => refresh().catch(() => {}), 10000);
+  } catch (e) { show(e.message, "err"); }
 };
 $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("load").click(); });
+
+$("noticeBtn").onclick = async () => {
+  const text = $("noticeText").value.trim();
+  if (!text || !confirm("Send this notice to every linked number?")) return;
+  try { const j = await api("/api/admin/notice", { text }); $("noticeMsg").textContent = "Sent to " + j.sent + " number(s)."; $("noticeText").value = ""; }
+  catch (e) { $("noticeMsg").textContent = e.message; }
+};
+async function ban(on) {
+  const number = $("banNum").value.replace(/\D/g, "");
+  try { const j = await api("/api/admin/ban", { number, on }); $("banList").textContent = j.bans.length ? "Banned: " + j.bans.join(", ") : "No global bans."; $("banNum").value = ""; }
+  catch (e) { $("banList").textContent = e.message; }
+}
+$("banBtn").onclick = () => ban(true);
+$("unbanBtn").onclick = () => ban(false);
+$("logsBtn").onclick = loadLogs;
+$("exportBtn").onclick = async () => {
+  try {
+    const j = await api("/api/admin/export", {});
+    const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: "stacy-xmd-settings.json" });
+    a.click();
+  } catch (e) { alert(e.message); }
+};
 </script>
 </body>
 </html>
