@@ -3,7 +3,7 @@ const store = require("../lib/store");
 module.exports = {
   name: "antilink",
   category: "group",
-  desc: "antilink on/off - delete group invite links from non-admins",
+  desc: "Delete invite links from non-admins (on/off)",
   groupOnly: true,
   adminOnly: true,
   botAdmin: true,

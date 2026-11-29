@@ -4,7 +4,7 @@ const { clearHistory } = require("../lib/passive");
 module.exports = {
   name: "chatbot",
   category: "ai",
-  desc: "chatbot on/off/reset - AI replies to every message in this chat (owner)",
+  desc: "AI replies to every message in a chat (on/off/reset)",
   ownerOnly: true,
   async run({ jid, args, reply, config }) {
     if (!config.groqKey) return reply("Set GROQ_API_KEY first.");

@@ -2,7 +2,7 @@ module.exports = {
   name: "broadcast",
   category: "owner",
   aliases: ["bc"],
-  desc: "Owner: send a message to all groups",
+  desc: "Send a message to all your groups",
   ownerOnly: true,
   async run({ sock, m, jid, text, config }) {
     if (!text) {
