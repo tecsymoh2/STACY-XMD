@@ -1,6 +1,7 @@
 const config = require("./config");
 const store = require("./lib/store");
 const sessions = require("./lib/sessions");
+const scheduler = require("./lib/scheduler");
 const web = require("./lib/web");
 const { loadCommands } = require("./lib/handler");
 
@@ -19,6 +20,7 @@ async function main() {
     console.log("[STACY XMD] Storage: local files");
   }
   sessions.configure(pool);
+  scheduler.start(sessions.sock);
 
   // Bring back every number that was linked before
   const linked = await sessions.listLinked();
@@ -41,10 +43,16 @@ async function main() {
   if (!linked.length && !config.pairingNumber) {
     console.log("[STACY XMD] No linked numbers yet. Open the web page and pair one.");
   }
-  if (!config.pairPassword) {
-    console.log("[STACY XMD] PAIR_PASSWORD is not set, so the pairing page is disabled.");
-  }
+  if (!config.pairPassword) console.log("[STACY XMD] PAIR_PASSWORD not set: pairing page disabled.");
+  if (!config.adminPassword) console.log("[STACY XMD] ADMIN_PASSWORD not set: /admin disabled.");
 }
+
+// A stray async error (for example a database hiccup) should be logged, not kill the bot
+process.on("unhandledRejection", (e) => console.error("[unhandledRejection]", e?.message || e));
+process.on("uncaughtException", (e) => console.error("[uncaughtException]", e?.message || e));
+
+// Save pending settings before the host stops the container
+process.on("SIGTERM", () => store.flush().finally(() => process.exit(0)));
 
 main().catch((e) => {
   console.error("Startup failed:", e);
