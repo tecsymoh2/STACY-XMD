@@ -28,6 +28,8 @@
   #msg.ok { color:var(--accent); } #msg.err { color:var(--err); }
   ol { color:var(--muted); padding-left:20px; margin:14px 0 0; font-size:.92rem; }
   .note { color:var(--muted); font-size:.8rem; margin-top:16px; }
+  #payMsg { margin-top:12px; min-height:1.4em; color:var(--muted); }
+  #payMsg.ok { color:var(--accent); } #payMsg.err { color:var(--err); }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -42,7 +44,7 @@
     </div>
     <label for="num">WhatsApp number (country code, no +)</label>
     <input id="num" type="tel" inputmode="numeric" placeholder="2547XXXXXXXX" autocomplete="off">
-    <label for="pw">Access password</label>
+    <label for="pw">Access password (leave empty if you paid)</label>
     <input id="pw" type="password" autocomplete="off">
     <button id="go">Get pairing code</button>
 
@@ -63,6 +65,14 @@
 
     <div id="msg"></div>
     <button id="un" class="ghost">Unlink this number</button>
+  </div>
+  <div class="card" id="buy" style="margin-top:14px" hidden>
+    <strong>Buy access</strong>
+    <p class="muted" id="buyText" style="margin:6px 0 0"></p>
+    <label for="mp">M-Pesa number to pay with</label>
+    <input id="mp" type="tel" inputmode="numeric" placeholder="07XXXXXXXX" autocomplete="off">
+    <button id="payBtn">Pay with M-Pesa</button>
+    <div id="payMsg"></div>
   </div>
   <p class="note">Linking gives the bot access to read and send messages on that WhatsApp account. Only link a number you own, and unlink any time here or from WhatsApp &gt; Linked devices.</p>
 </main>
@@ -135,8 +145,44 @@ $("go").onclick = async () => {
 $("un").onclick = async () => {
   if (!confirm("Unlink this number from the bot?")) return;
   reset();
-  try { await api("/api/unlink", creds()); show("Unlinked.", "ok"); }
-  catch (e) { show(e.message, "err"); }
+  try {
+    const j = await api("/api/unlink", creds());
+    if (j.codeSent) {
+      const code = prompt("We sent a 6-digit code to that WhatsApp number. Enter it to confirm:");
+      if (!code) { show("Cancelled."); return; }
+      await api("/api/unlink", { ...creds(), code: code.trim() });
+    }
+    show("Unlinked.", "ok");
+  } catch (e) { show(e.message, "err"); }
+};
+
+// ---- paid access ----
+function payShow(t, c) { $("payMsg").textContent = t; $("payMsg").className = c || ""; }
+fetch("/api/plan").then((r) => r.json()).then((p) => {
+  if (!p.enabled) return;
+  $("buy").hidden = false;
+  $("buyText").textContent = "Pay KES " + p.price + " for " + p.days + " days of access. Enter your WhatsApp number above, pay here, then tap Get pairing code (no password needed).";
+}).catch(() => {});
+
+$("payBtn").onclick = async () => {
+  const number = $("num").value.replace(/\D/g, "");
+  if (number.length < 8) { payShow("Enter your WhatsApp number in the box above first.", "err"); return; }
+  $("payBtn").disabled = true;
+  payShow("Sending the M-Pesa prompt...");
+  try {
+    await api("/api/buy", { number, phone: $("mp").value });
+    payShow("Check your phone and enter your M-Pesa PIN. Waiting for payment...");
+    let tries = 0;
+    const t = setInterval(async () => {
+      tries++;
+      try {
+        const a = await api("/api/access", { number });
+        if (a.active) { clearInterval(t); payShow("Payment received! Access active until " + new Date(a.until).toDateString() + ". Now tap Get pairing code.", "ok"); }
+        else if (tries > 60) { clearInterval(t); payShow("No payment received yet. If you paid, wait a minute and tap Get pairing code.", "err"); }
+      } catch (e) {}
+    }, 3000);
+  } catch (e) { payShow(e.message, "err"); }
+  finally { $("payBtn").disabled = false; }
 };
 </script>
 </body>
