@@ -5,6 +5,7 @@ module.exports = {
   name: "translate",
   aliases: ["tr"],
   category: "tools",
+  cooldown: 5,
   desc: "Translate text: translate sw Good morning (or reply to a message)",
   async run({ m, args, reply, config }) {
     const lang = (args[0] || "").toLowerCase();

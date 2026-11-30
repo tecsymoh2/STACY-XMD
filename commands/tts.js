@@ -6,6 +6,7 @@ module.exports = {
   name: "tts",
   aliases: ["say", "speak"],
   category: "ai",
+  cooldown: 5,
   desc: "Turn text into a voice note (tts sw Habari yako)",
   async run({ sock, m, jid, args, reply, config }) {
     let lang = "en";

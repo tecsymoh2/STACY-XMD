@@ -4,6 +4,7 @@ module.exports = {
   name: "ss",
   aliases: ["screenshot"],
   category: "tools",
+  cooldown: 5,
   desc: "Screenshot of a website: ss example.com",
   async run({ sock, m, jid, text, reply, config }) {
     if (!text) return reply(`Usage: ${config.prefix}ss example.com`);

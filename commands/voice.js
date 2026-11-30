@@ -4,6 +4,7 @@ const { speak } = require("../lib/tts");
 module.exports = {
   name: "voice",
   category: "ai",
+  cooldown: 5,
   desc: "Ask the AI and get the answer as a voice note",
   async run({ sock, m, jid, text, reply, config, sessionId }) {
     if (!config.groqKey) return reply("AI is not configured. Set GROQ_API_KEY.");

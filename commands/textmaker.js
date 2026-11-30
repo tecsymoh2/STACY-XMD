@@ -5,6 +5,7 @@ module.exports = {
   name: "textmaker",
   aliases: ["logo", "fx"],
   category: "media",
+  cooldown: 5,
   desc: "Stylish text image: textmaker neon STACY (styles: neon fire gold glitch matrix ice)",
   async run({ sock, m, jid, args, reply, config }) {
     const style = (args[0] || "").toLowerCase();
