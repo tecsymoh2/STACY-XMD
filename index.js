@@ -10,6 +10,7 @@ const mpesa = require("./lib/mpesa");
 const access = require("./lib/access");
 const shop = require("./lib/shop");
 const vault = require("./lib/crypto");
+const boot = require("./lib/boot");
 const { loadCommands } = require("./lib/handler");
 
 loadCommands();
@@ -32,6 +33,7 @@ async function main() {
   } else {
     console.log("[STACY XMD] Storage: local files");
   }
+  boot.init();
   sessions.configure(pool);
   scheduler.start(sessions.sock);
   alerts.init(sessions.sock);
@@ -75,7 +77,10 @@ process.on("uncaughtException", (e) => {
 });
 
 // Save pending settings before the host stops the container
-process.on("SIGTERM", () => store.flush().finally(() => process.exit(0)));
+process.on("SIGTERM", () => {
+  store.set("heartbeat", Date.now());
+  store.flush().finally(() => process.exit(0));
+});
 
 main().catch((e) => {
   console.error("Startup failed:", e);
