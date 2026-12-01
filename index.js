@@ -49,7 +49,11 @@ async function main() {
   }
 
   // Optional: pair one number from the logs (the pairing website is easier)
-  if (config.pairingNumber && !linked.includes(config.pairingNumber)) {
+  if (config.pairingNumber && config.pairingNumber.length < 8) {
+    console.error(
+      `[STACY XMD] PAIRING_NUMBER "${config.pairingNumber}" is not a full phone number. Use the country code plus the number, digits only (for example 254712345678), or leave it empty and use the pairing page. Ignoring it.`
+    );
+  } else if (config.pairingNumber && !linked.includes(config.pairingNumber)) {
     const entry = sessions.startSession(config.pairingNumber, { pairing: true, timeout: false });
     entry.codePromise
       .then((code) => {
@@ -79,7 +83,10 @@ process.on("uncaughtException", (e) => {
 // Save pending settings before the host stops the container
 process.on("SIGTERM", () => {
   store.set("heartbeat", Date.now());
-  store.flush().finally(() => process.exit(0));
+  // hand the numbers over quickly to the next copy of the bot (deploys run two copies for a moment)
+  Promise.race([sessions.releaseLocks().catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
+    .then(() => store.flush())
+    .finally(() => process.exit(0));
 });
 
 main().catch((e) => {

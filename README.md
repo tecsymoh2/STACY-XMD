@@ -67,6 +67,14 @@ Set `PAID_ACCESS=on`, the `MPESA_*` variables, `PUBLIC_URL` and `MPESA_CALLBACK_
 - `kickall` removes every non-admin member and works only for the main account owner after `kickall confirm`.
 - Baileys is unofficial; WhatsApp can ban numbers. Use spare numbers and avoid spam or bulk messaging.
 
+## One copy per number (conflicts)
+WhatsApp allows one live connection per login. If two copies of the bot use the same login, WhatsApp kicks one off with `440 conflict`, and both then keep reconnecting and kicking each other. This version prevents that:
+- With a database, each number has a lock row. A second copy waits (`another copy of the bot is using this number`) until the first stops, and takes over after at most ~45 seconds. On shutdown the lock is released at once, so deploys hand over quickly.
+- A `440` is never retried immediately. The bot waits 30s, 60s, 120s... (up to 5 min) and, on the 3rd conflict, alerts the main owner. `/admin` shows `Conflict` or `Waiting` for such numbers.
+- Only one live socket exists per number, and late events from an old socket are ignored.
+- If you still see repeated conflict lines, another program outside the bot is using the same login (Termux or a PC with the same `DATABASE_URL`, an older Render service, or another WhatsApp bot). Stop that one.
+- `PAIRING_NUMBER` must be a full number (country code plus number, digits only). A short value like `2547` is now ignored with a clear message.
+
 ## If pairing fails
 Look at the logs. The bot prints each step:
 - `Pairing code for <number>` means a code was made; enter it within a minute or two.
