@@ -1,6 +1,6 @@
 {
   "name": "stacy-xmd",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "STACY XMD - a WhatsApp bot built on Baileys",
   "main": "index.js",
   "scripts": {

@@ -28,7 +28,7 @@ Each linked number is its own owner: owner commands work from its own WhatsApp a
 - Group: tagall, hidetag, staff, topmembers, kick, kickall, add, promote, demote, groupinfo, link, revoke, mute (timed), unmute, silence, unsilence, lock, unlock, antilink, antispam, badword, warn, warns, resetwarn, warnlimit, welcome, goodbye, rules, disable, enable, disabled, setname, setdesc, setpp, requests, ephemeral, addmode, approvalmode, join, groupcheck, leave, creategroup, community
 - Channels: channel (info, follow, unfollow, create, post, react, mute, unmute, name, desc, delete)
 - Business: shop, orders, orderdone, catalog, collections, bizinfo
-- Auto: alwaysonline, autotype, autorecord, autoread, autostatus, autobio, away, typing, presence, anticall, antidelete, startmsg, pmpermit, approve, disapprove
+- Auto: alwaysonline, autotype, autorecord, autoread, autostatus, autobio, away, typing, presence, anticall, antidelete, startmsg, repair, pmpermit, approve, disapprove
 - Finance: pay, payments, paystatus
 - Owner: mode, broadcast, ban, unban, banlist
 
@@ -66,6 +66,9 @@ Set `PAID_ACCESS=on`, the `MPESA_*` variables, `PUBLIC_URL` and `MPESA_CALLBACK_
 - `pmpermit` warns and then blocks unknown numbers who message you first. Don't enable it on a number customers use.
 - `kickall` removes every non-admin member and works only for the main account owner after `kickall confirm`.
 - Baileys is unofficial; WhatsApp can ban numbers. Use spare numbers and avoid spam or bulk messaging.
+
+## "Waiting for this message" (broken encryption sessions)
+If the bot's replies show *Waiting for this message* on your phone, or the logs show `Bad MAC` or `Key used already or never filled`, the end-to-end encryption sessions between the phone and the bot are out of sync. This usually follows two copies using one login at the same time. Fix: send `.repair` from your own number (or press **Repair** next to the number on `/admin`). The bot forgets those sessions (not the login), reconnects, and sends a `REPAIRED` card. Old messages that already show "Waiting" stay as they are. A burst of Bad MAC errors also sends the main owner a WhatsApp alert.
 
 ## One copy per number (conflicts)
 WhatsApp allows one live connection per login. If two copies of the bot use the same login, WhatsApp kicks one off with `440 conflict`, and both then keep reconnecting and kicking each other. This version prevents that:
