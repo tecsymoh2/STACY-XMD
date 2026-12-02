@@ -149,9 +149,12 @@ async function refresh() {
       el("div", { className: "muted", textContent: (s.online ? "Online" : s.state === "conflict" ? "Conflict: another copy is using this number" : s.state === "waiting" ? "Waiting: another copy holds this number" : "Offline") + " | " + s.messages + " messages | " + s.commands + " commands" }));
     const rs = el("button", { className: "ghost", textContent: "Restart" });
     rs.onclick = async () => { try { await api("/api/admin/restart", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
+    const rp = el("button", { className: "ghost", textContent: "Repair" });
+    rp.title = "Fixes 'Waiting for this message' by resetting encryption sessions";
+    rp.onclick = async () => { if (!confirm("Reset the encryption sessions for " + s.number + "? The bot reconnects in a few seconds. Messages are not lost.")) return; try { const j = await api("/api/admin/repair", { number: s.number }); alert("Done. Reset " + j.removed + " records. The bot is reconnecting."); await refresh(); } catch (e) { alert(e.message); } };
     const un = el("button", { className: "danger", textContent: "Unlink" });
     un.onclick = async () => { if (!confirm("Unlink " + s.number + "? They will need to pair again.")) return; try { await api("/api/admin/unlink", { number: s.number }); await refresh(); } catch (e) { alert(e.message); } };
-    list.append(el("div", { className: "row" }, info, el("div", { className: "btns" }, rs, un)));
+    list.append(el("div", { className: "row" }, info, el("div", { className: "btns" }, rs, rp, un)));
   }
 }
 
