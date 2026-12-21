@@ -54,6 +54,9 @@ Set `PAID_ACCESS=on`, the `MPESA_*` variables, `PUBLIC_URL` and `MPESA_CALLBACK_
 ## Order bot
 `.shop add Chapati | 30` builds a menu, `.shop on` turns it on. Customers message *menu*, send item numbers (like `1` or `2x3`), then *PAY*. On the main owner account they get an M-Pesa prompt and a receipt; on other accounts the order is sent to the seller unpaid. You are notified of each order; `.orders` and `.orderdone <id>` manage them.
 
+## CypherX platform
+`cx-platform.json` in the project root holds the code the CypherX hosting platform looks for when you deploy this repo there. Keep it at the root of the repository. The bot itself does not read it. On that platform set the same environment variables as on any host (see `.env.example`), for example `DATABASE_URL` and `PAIR_PASSWORD`.
+
 ## Notes
 - AI: every number except `OWNER_NUMBER` gets `AI_DAILY_LIMIT` requests per day (shared across ai, vision, voice, transcribe, chatbot).
 - Voice notes use Google Translate's unofficial text-to-speech endpoint, which can change or rate-limit.
