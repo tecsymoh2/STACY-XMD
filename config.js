@@ -38,6 +38,9 @@ module.exports = {
 
   // Website
   pairPassword: env("PAIR_PASSWORD"),
+  // Pairing page without a password: PAIR_OPEN=on, or no PAIR_PASSWORD set (unless paid access is on). PAIR_OPEN=off forces the password.
+  pairOpen: env("PAIR_OPEN") !== "off" && (env("PAIR_OPEN") === "on" || (!env("PAIR_PASSWORD") && env("PAID_ACCESS") !== "on")),
+  maxPending: parseInt(env("MAX_PENDING_PAIRS", "5"), 10), // people allowed to be pairing at the same moment
   adminPassword: env("ADMIN_PASSWORD"),
   maxSessions: parseInt(env("MAX_SESSIONS", "20"), 10),
   publicUrl: env("PUBLIC_URL"),

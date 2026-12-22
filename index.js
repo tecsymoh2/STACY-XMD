@@ -66,7 +66,13 @@ async function main() {
   if (!linked.length && !config.pairingNumber) {
     console.log("[STACY XMD] No linked numbers yet. Open the web page and pair one.");
   }
-  if (!config.pairPassword) console.log("[STACY XMD] PAIR_PASSWORD not set: pairing page disabled.");
+  console.log(
+    config.pairOpen
+      ? "[STACY XMD] Pairing page: OPEN (no password). Anyone with the link can start pairing; limits are on."
+      : config.pairPassword
+        ? "[STACY XMD] Pairing page: password required."
+        : "[STACY XMD] Pairing page: only paid or granted numbers can pair."
+  );
   if (!config.adminPassword) console.log("[STACY XMD] ADMIN_PASSWORD not set: /admin disabled.");
 }
 
