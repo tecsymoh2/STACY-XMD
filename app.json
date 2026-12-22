@@ -1,7 +1,7 @@
 {
   "name": "STACY XMD",
-  "description": "STACY XMD: a WhatsApp multi-number bot with its own pairing website and admin dashboard.",
-  "keywords": ["whatsapp", "bot", "stacy-xmd", "baileys"],
+  "description": "STACY XMD: A light weight WhatsApp Bot.",
+  "keywords": ["whatsapp", "bot", "stacy-xmd", "latest"],
   "repository": "https://github.com/tecsymoh2/STACY-XMD",
   "stack": "container",
   "addons": [
@@ -14,26 +14,26 @@
   },
   "env": {
     "OWNER_NUMBER": {
-      "description": "Your WhatsApp number with country code, digits only, no plus sign (example: 254712345678). You become the owner and receive alerts and reports.",
+      "description": "Your WhatsApp number with country code, digits only, no plus sign (example: 254712345678).",
       "value": "",
       "required": true
     },
     "PAIR_PASSWORD": {
-      "description": "Password for the pairing page, where people link their WhatsApp number. Leave empty to let anyone with your link start pairing (limits apply).",
+      "description": "Password for the pairing page, where people link their WhatsApp number.",
       "value": "",
       "required": false
     },
     "ADMIN_PASSWORD": {
-      "description": "Password for the /admin dashboard (linked numbers, logs, command switches). Use a long one. Leave empty to turn the dashboard off.",
+      "description": "null.",
       "value": "",
       "required": false
     },
     "DATABASE_URL": {
-      "description": "PostgreSQL connection string (Neon, Heroku Postgres, etc). Keeps your WhatsApp logins safe across restarts. Set automatically when a database add-on is attached. Without it, logins are saved in local files and are lost on hosts that reset their disk.",
+      "description": "Optional.",
       "required": false
     },
     "ENCRYPTION_KEY": {
-      "description": "Optional. A long random text that encrypts saved logins in the database. Keep a copy: if you lose it or change it, saved logins cannot be read and numbers must be paired again.",
+      "description": "Optional.",
       "value": "",
       "required": false
     },
@@ -45,7 +45,7 @@
     "PREFIX": {
       "description": "Symbol that starts every command, for example . or !",
       "value": ".",
-      "required": false
+      "required": true
     },
     "TIMEZONE": {
       "description": "Your time zone, used for reminders, reports and the menu clock (example: Africa/Nairobi).",
@@ -53,7 +53,7 @@
       "required": false
     },
     "PUBLIC_URL": {
-      "description": "Optional. The public address of this deployment, for example https://yourapp.onrender.com. Needed only for M-Pesa payments and paid access.",
+      "description": "Optional.",
       "value": "",
       "required": false
     },
